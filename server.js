@@ -5,7 +5,7 @@ const rateLimit = require("express-rate-limit");
 const app = express();
 const PORT = process.env.PORT || 3000;
 const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://aaai-code539.github.io";
-const GROQ_MODEL = process.env.GROQ_MODEL || "llama-3.3-70b-versatile";
+const GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
 app.disable("x-powered-by");
 app.use(cors({ origin: ALLOWED_ORIGIN, methods: ["GET", "POST"], allowedHeaders: ["Content-Type"] }));
