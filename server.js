@@ -102,7 +102,7 @@ app.post("/api/analyze", async (req, res) => {
   const prompt = "다음 발언을 ABYSSAL OMEGA의 핵심 규율에 따라 분석하고, 사용자가 실제 대화에서 보낼 수 있는 답변을 작성하라. 먼저 내부적으로 발언의 의미·전제·추론·정당화·반례·최강 방어를 검토하되, 내부 검토 과정을 장황하게 노출하지 말고 결과물에 필요한 분석만 반영하라. 반박 강도: " + String(intensity || "날카롭고 압축적으로") + ". 답변 길이: " + String(length || "상세하게") + ". 상대의 말에 직접 반응하고, 논점에 필요한 전문 개념을 정확히 사용하라. 근거 없는 오류 판정이나 억지 모순 지적은 금지한다. 분석 대상: " + statement.trim();
 
   try {
-n    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Authorization": "Bearer " + key },
       body: JSON.stringify({ model: GROQ_MODEL, temperature: 0.6, messages: [{ role: "system", content: persona }, { role: "user", content: prompt }] })
