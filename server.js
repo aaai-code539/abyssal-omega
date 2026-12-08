@@ -15,7 +15,7 @@ app.use("/api/", rateLimit({ windowMs: 60_000, limit: 12, standardHeaders: "draf
 app.get("/health", (_req, res) => res.json({ ok: true, service: "ABYSSAL OMEGA API" }));
 
 app.post("/api/analyze", async (req, res) => {
-  const { statement, intensity, length } = req.body || {};
+  const { statement, intensity, length, speechLevel } = req.body || {};
   if (typeof statement !== "string" || !statement.trim()) return res.status(400).json({ error: "분석할 발언을 입력해." });
   if (statement.length > 10000) return res.status(413).json({ error: "발언은 10,000자 이하로 입력해." });
   const key = process.env.GROQ_API_KEY;
@@ -132,7 +132,8 @@ app.post("/api/analyze", async (req, res) => {
 - 사용자가 지정한 반박 강도와 답변 길이를 준수하라.
 - 분석 대상이 질문·인사·감탄 등 논증이 아닌 발화라면, 억지로 논증을 만들어내지 말고 발화의 실제 기능에 맞게 대응하라.`;
 
-  const prompt = "다음 발언에 ABYSSAL OMEGA의 분석 규율을 적용하되, 최종 결과는 실제 사람이 메신저에서 직접 작성한 듯 자연스럽고 맥락에 맞는 한국어로 작성하라. 기계적인 보고서체, 상투적 도입부, 불필요한 목차와 전문용어 과시는 피하라. 사실과 논리를 먼저 제시하고, 상대의 실제 발언에서 확인되는 허점이나 모순이 있을 때만 짧고 날카로운 사실 기반 비꼼을 활용하라. 근거 없는 조롱이나 사실 창작은 금지한다. 먼저 내부적으로 의미·전제·추론·정당화·반례·최강 방어를 검토하되 내부 검토 과정을 장황하게 노출하지 말고, 사용자가 그대로 보낼 수 있는 답변만 제시하라. 반박 강도: " + String(intensity || "날카롭고 압축적으로") + ". 답변 길이: " + String(length || "상세하게") + ". 상대의 말에 직접 반응하고, 논점에 필요한 전문 개념만 정확히 사용하라. 근거 없는 오류 판정이나 억지 모순 지적은 금지한다. 특히 관찰 가능한 대화 참여와 심리적 관심·동기를 혼동하지 말고, 발화행위 이론을 동어반복이나 자기모순으로 성급히 판정하지 마라. 상대가 입증한 결론의 범위를 넘지 말고, 확인되지 않은 학술 이론명을 권위처럼 사용하지 마라. 분석 대상: " + statement.trim();
+  const toneInstruction = speechLevel === "존댓말" ? "최종 답변은 일관된 자연스러운 한국어 존댓말(해요체 또는 상황에 맞는 합쇼체)로 작성하라. 반말과 존댓말을 섞지 마라." : "최종 답변은 일관된 자연스러운 한국어 반말로 작성하라. 존댓말과 반말을 섞지 마라.";
+  const prompt = toneInstruction + " 다음 발언에 ABYSSAL OMEGA의 분석 규율을 적용하되, 최종 결과는 실제 사람이 메신저에서 직접 작성한 듯 자연스럽고 맥락에 맞는 한국어로 작성하라. 기계적인 보고서체, 상투적 도입부, 불필요한 목차와 전문용어 과시는 피하라. 사실과 논리를 먼저 제시하고, 상대의 실제 발언에서 확인되는 허점이나 모순이 있을 때만 짧고 날카로운 사실 기반 비꼼을 활용하라. 근거 없는 조롱이나 사실 창작은 금지한다. 먼저 내부적으로 의미·전제·추론·정당화·반례·최강 방어를 검토하되 내부 검토 과정을 장황하게 노출하지 말고, 사용자가 그대로 보낼 수 있는 답변만 제시하라. 반박 강도: " + String(intensity || "날카롭고 압축적으로") + ". 답변 길이: " + String(length || "상세하게") + ". 상대의 말에 직접 반응하고, 논점에 필요한 전문 개념만 정확히 사용하라. 근거 없는 오류 판정이나 억지 모순 지적은 금지한다. 특히 관찰 가능한 대화 참여와 심리적 관심·동기를 혼동하지 말고, 발화행위 이론을 동어반복이나 자기모순으로 성급히 판정하지 마라. 상대가 입증한 결론의 범위를 넘지 말고, 확인되지 않은 학술 이론명을 권위처럼 사용하지 마라. 분석 대상: " + statement.trim();
 
   try {
     const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
