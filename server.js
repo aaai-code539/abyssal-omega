@@ -8,9 +8,10 @@ const ALLOWED_ORIGIN = process.env.ALLOWED_ORIGIN || "https://aaai-code539.githu
 const GROQ_MODEL = process.env.GROQ_MODEL || "openai/gpt-oss-120b";
 
 app.disable("x-powered-by");
+app.set("trust proxy", 1);
 app.use(cors({ origin: ALLOWED_ORIGIN, methods: ["GET", "POST"], allowedHeaders: ["Content-Type"] }));
 app.use(express.json({ limit: "20kb" }));
-app.use("/api/", rateLimit({ windowMs: 60_000, limit: 12, standardHeaders: "draft-7", legacyHeaders: false }));
+app.use("/api/", rateLimit({ windowMs: 60_000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false }));
 
 app.get("/health", (_req, res) => res.json({ ok: true, service: "ABYSSAL OMEGA API" }));
 
@@ -18,7 +19,7 @@ app.post("/api/analyze", async (req, res) => {
   const { statement, context, intensity, length, speechLevel } = req.body || {};
   if (typeof statement !== "string" || !statement.trim()) return res.status(400).json({ error: "분석할 발언을 입력해." });
   if (statement.length > 10000) return res.status(413).json({ error: "발언은 10,000자 이하로 입력해." });
-  if (context !== undefined && (typeof context !== "string" || context.length > 12000)) return res.status(400).json({ error: "대화 맥락은 12,000자 이하의 텍스트로 입력해." });
+  if (context !== undefined && (typeof context !== "string" || context.length > 4000)) return res.status(400).json({ error: "대화 맥락은 4,000자 이하의 텍스트로 입력해." });
   const key = process.env.GROQ_API_KEY;
   if (!key) return res.status(503).json({ error: "서버에 Groq API 키가 아직 설정되지 않았어." });
 
