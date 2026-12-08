@@ -54,10 +54,10 @@ class OmegaNotificationListener : NotificationListenerService() {
         val updated = (history.lines().filter { it.isNotBlank() } + message).takeLast(10).joinToString("\n")
         prefs.edit().putString(KEY_RECENT, updated).apply()
 
-        executor.execute { analyzeAndNotify(message, updated) }
+        executor.execute { analyzeAndNotify(message, updated, title) }
     }
 
-    private fun analyzeAndNotify(message: String, context: String) {
+    private fun analyzeAndNotify(message: String, context: String, source: String) {
         var connection: HttpURLConnection? = null
         try {
             connection = (URL(API).openConnection() as HttpURLConnection).apply {
@@ -67,9 +67,14 @@ class OmegaNotificationListener : NotificationListenerService() {
                 doOutput = true
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
             }
+            val savedMemory = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("debate_memory_json", "").orEmpty()
+            val enrichedContext = buildString {
+                if (savedMemory.isNotBlank()) append("구조화된 장기 논쟁 기억(JSON):\\n").append(savedMemory.take(7000)).append("\\n\\n")
+                append("최근 카카오톡 알림 기록:").append("\\n").append(context)
+            }.take(11500)
             val body = JSONObject()
                 .put("statement", message)
-                .put("context", context)
+                .put("context", enrichedContext)
                 .put("intensity", "날카롭고 압축적으로")
                 .put("length", "상세하게")
                 .put("speechLevel", getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("speech_level", "반말"))
@@ -81,8 +86,40 @@ class OmegaNotificationListener : NotificationListenerService() {
             val json = JSONObject(response)
             val result = if (code in 200..299) json.optString("result", "OMEGA 응답이 비어 있어.") else json.optString("error", "분석 요청 실패 ($code)")
             showResult(result)
+            updateStructuredMemory(message, source)
         } catch (e: Exception) {
             showResult("OMEGA 연결 실패: ${e.message ?: "네트워크 오류"}")
+        } finally {
+            connection?.disconnect()
+        }
+    }
+
+
+    private fun updateStructuredMemory(message: String, source: String) {
+        var connection: HttpURLConnection? = null
+        try {
+            val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            val existing = prefs.getString("debate_memory_json", "").orEmpty()
+            connection = (URL("https://abyssal-omega-api.onrender.com/api/memory/update").openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 15000
+                readTimeout = 60000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json; charset=utf-8")
+            }
+            val payload = JSONObject()
+                .put("memory", existing)
+                .put("message", message.take(4000))
+                .put("source", source.take(160))
+                .toString()
+            connection.outputStream.use { it.write(payload.toByteArray(StandardCharsets.UTF_8)) }
+            if (connection.responseCode in 200..299) {
+                val response = connection.inputStream.bufferedReader().use { it.readText() }
+                val memory = JSONObject(response).optJSONObject("memory") ?: return
+                prefs.edit().putString("debate_memory_json", memory.toString()).apply()
+            }
+        } catch (_: Exception) {
+            // Keep the last successfully saved local memory if an update fails.
         } finally {
             connection?.disconnect()
         }
