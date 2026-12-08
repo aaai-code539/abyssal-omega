@@ -69,8 +69,8 @@ class OmegaNotificationListener : NotificationListenerService() {
             }
             val savedMemory = getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("debate_memory_json", "").orEmpty()
             val enrichedContext = buildString {
-                if (savedMemory.isNotBlank()) append("구조화된 장기 논쟁 기억(JSON):\\n").append(savedMemory.take(7000)).append("\\n\\n")
-                append("최근 카카오톡 알림 기록:").append("\\n").append(context)
+                if (savedMemory.isNotBlank()) append("구조화된 장기 논쟁 기억(JSON):\n").append(savedMemory.take(7000)).append("\n\n")
+                append("최근 카카오톡 알림 기록:").append("\n").append(context)
             }.take(11500)
             val body = JSONObject()
                 .put("statement", message)
@@ -108,7 +108,7 @@ class OmegaNotificationListener : NotificationListenerService() {
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
             }
             val payload = JSONObject()
-                .put("memory", existing)
+                .put("memory", existing.take(17000))
                 .put("message", message.take(4000))
                 .put("source", source.take(160))
                 .toString()
