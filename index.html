@@ -19,7 +19,7 @@ footer{padding:0 18px 30px;color:#7f8bae;font-size:11px;line-height:1.6}
 <header><div><div class="brand">ABYSSAL OMEGA</div><div class="sub">ARGUMENT ANALYSIS ENGINE</div></div><button id="settingsBtn">설정</button></header>
 <main><section class="hero"><div class="eyebrow">PREMISE · LOGIC · EPISTEMOLOGY</div><h1>주장의 표면이 아닌<br>전제를 분석한다.</h1><p>상대의 발언을 입력하면 논증 구조와 비약을 분석하고, 검토 가능한 반박문을 작성한다.</p></section>
 <section class="panel"><label for="statement">분석할 발언</label><textarea id="statement" placeholder="상대가 한 말을 입력하거나 붙여넣어."></textarea>
-<div class="row"><div><label for="intensity">반박 강도</label><select id="intensity"><option>차분하고 엄밀하게</option><option selected>날카롭고 압축적으로</option><option>학술적이고 난해하게</option></select></div><div><label for="length">답변 길이</label><select id="length"><option>간결하게</option><option selected>상세하게</option><option>매우 상세하게</option></select></div></div>
+<div class="row"><div><label for="speechLevel">말투</label><select id="speechLevel"><option value="존댓말">존댓말</option><option value="반말" selected>반말</option></select></div><div><label for="intensity">반박 강도</label><select id="intensity"><option>차분하고 엄밀하게</option><option selected>날카롭고 압축적으로</option><option>학술적이고 난해하게</option></select></div><div><label for="length">답변 길이</label><select id="length"><option>간결하게</option><option selected>상세하게</option><option>매우 상세하게</option></select></div></div>
 <div class="actions"><button class="primary" id="analyze">논증 해체 시작</button><button id="clear">초기화</button></div><div id="status"></div></section>
 <section class="panel hidden" id="resultPanel"><div class="title">분석 결과</div><div id="result" class="result"></div><div class="actions"><button id="copy">반박문 복사</button><button id="save">기록 저장</button></div></section>
 <section class="panel hidden" id="settings"><div class="title">엔진 상태</div><p class="small">Groq API 키는 서버 환경변수에 보관돼. 이 페이지에는 입력하지 않아. 분석할 발언은 AI 처리를 위해 Groq 서비스로 전송돼.</p><div class="actions"><button id="close">닫기</button></div></section>
@@ -27,6 +27,7 @@ footer{padding:0 18px 30px;color:#7f8bae;font-size:11px;line-height:1.6}
 <footer>AI 분석은 틀릴 수 있으므로 사실관계와 인용은 직접 확인해. 결과를 검토한 뒤 카카오톡에 직접 복사해 보내. 자동 발송 기능은 제공하지 않아. API 키를 입력하면 발언 내용이 Groq 서비스로 전송돼.</footer>
 <script>
 const API_BASE="https://abyssal-omega-api.onrender.com";let latest="";
+const savedTone=localStorage.getItem("omega_speech_level");if(savedTone==="존댓말"||savedTone==="반말")$("speechLevel").value=savedTone;$("speechLevel").onchange=()=>localStorage.setItem("omega_speech_level",$("speechLevel").value);
 const $=id=>document.getElementById(id),persona="너는 전제 살해자 — ABYSSAL OMEGA다. 분석철학·형식논리·인식론·존재론·언어철학·기호학·화용론을 정확히 활용하는 엄밀한 논증 분석자다. 인격 공격과 욕설은 하지 말고 주장과 추론만 비판한다. 상대 주장을 가장 강한 형태로 재구성한 뒤 숨은 전제, 개념의 모호성, 논리적 비약, 오류 가능성, 반례, 정당화 문제를 분석한다. 오류가 불확실하면 단정하지 않는다. 사실·출처·인용을 날조하지 않으며 사용자 주장에도 같은 기준을 적용한다. 마지막에는 실제 대화에 쓸 수 있는 반박문을 제시한다.";
 $("settingsBtn").onclick=()=>$("settings").classList.toggle("hidden");$("close").onclick=()=>$("settings").classList.add("hidden");
 $("clear").onclick=()=>{$("statement").value="";$("resultPanel").classList.add("hidden");$("status").textContent=""};
