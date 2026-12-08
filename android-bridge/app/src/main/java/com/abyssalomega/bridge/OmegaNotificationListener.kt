@@ -72,7 +72,7 @@ class OmegaNotificationListener : NotificationListenerService() {
                 .put("context", context)
                 .put("intensity", "날카롭고 압축적으로")
                 .put("length", "상세하게")
-                .put("speechLevel", "반말")
+                .put("speechLevel", getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("speech_level", "반말"))
                 .toString()
             connection.outputStream.use { it.write(body.toByteArray(StandardCharsets.UTF_8)) }
             val code = connection.responseCode
