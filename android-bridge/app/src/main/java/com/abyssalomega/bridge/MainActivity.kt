@@ -79,23 +79,27 @@ class MainActivity : Activity() {
         root.addView(speech, match())
         root.addView(text("분석할 때 알림에 표시된 메시지 내용과 최근 알림 맥락이 인터넷을 통해 OMEGA 서버 및 Groq로 전송돼. 민감한 대화에서는 자동 분석을 꺼 둬. 알림에 표시되지 않은 과거 대화는 읽지 않아.", 13f, Color.LTGRAY))
         root.addView(text("이 버전은 답변을 자동 전송하지 않아. 분석 결과를 별도 알림으로 보여주고 복사해서 직접 전송하도록 설계돼.", 13f, Color.LTGRAY))
-        root.addView(text("장기 논쟁 기억", 16f, Color.WHITE, true))
-        root.addView(text("핵심 주장·정의·근거·인정 사항·미해결 쟁점을 구조화해 휴대폰 내부에 저장해. 현재는 알림으로 들어온 여러 대화가 하나의 기억 묶음에 누적될 수 있어. 대화방별 분리는 아직 구현되지 않았어.", 13f, Color.LTGRAY))
+        root.addView(text("대화방별 장기 논쟁 기억", 16f, Color.WHITE, true))
+        root.addView(text("핵심 주장·정의·근거·인정 사항·미해결 쟁점을 대화방별로 분리해 저장해. 방 이름을 식별하지 못한 알림은 별도 식별 불가 항목에 저장될 수 있어.", 13f, Color.LTGRAY))
         val viewMemory = Button(this).apply {
-            this.text = "저장된 논쟁 기억 보기"
-            setOnClickListener { showMemory() }
+            this.text = "대화방별 기억 보기"
+            setOnClickListener { showRoomMemories() }
         }
         root.addView(viewMemory, match())
         val clearMemory = Button(this).apply {
-            this.text = "논쟁 기억 초기화"
+            this.text = "모든 대화방 기억 초기화"
             setOnClickListener {
                 AlertDialog.Builder(this@MainActivity)
-                    .setTitle("논쟁 기억 초기화")
-                    .setMessage("휴대폰에 저장된 구조화 기억을 모두 삭제할까?")
+                    .setTitle("모든 기억 초기화")
+                    .setMessage("대화방별 논쟁 기억을 모두 삭제할까? 기존 통합 기억 보관본은 유지돼.")
                     .setNegativeButton("취소", null)
                     .setPositiveButton("삭제") { _, _ ->
-                        prefs.edit().remove("debate_memory_json").apply()
-                        Toast.makeText(this@MainActivity, "논쟁 기억을 초기화했어.", Toast.LENGTH_SHORT).show()
+                        prefs.edit()
+                            .remove(OmegaNotificationListener.KEY_ROOM_MEMORIES)
+                            .remove(OmegaNotificationListener.KEY_ROOM_HISTORY)
+                            .remove("last_notification_by_room_json")
+                            .apply()
+                        Toast.makeText(this@MainActivity, "대화방별 기억을 초기화했어.", Toast.LENGTH_SHORT).show()
                     }
                     .show()
             }
@@ -115,31 +119,47 @@ class MainActivity : Activity() {
     }
 
 
-    private fun showMemory() {
-        val raw = prefs.getString("debate_memory_json", "").orEmpty()
-        if (raw.isBlank()) {
-            AlertDialog.Builder(this).setTitle("저장된 논쟁 기억").setMessage("아직 저장된 기억이 없어. 카카오톡 알림 자동 분석을 켜면 새 알림부터 기록돼.").setPositiveButton("확인", null).show()
+    private fun showRoomMemories() {
+        val rooms = try {
+            JSONObject(prefs.getString(OmegaNotificationListener.KEY_ROOM_MEMORIES, "{}") ?: "{}")
+        } catch (_: Exception) { JSONObject() }
+        if (rooms.length() == 0) {
+            AlertDialog.Builder(this).setTitle("대화방별 기억")
+                .setMessage("아직 저장된 기억이 없어. 자동 분석을 켜고 카카오톡 메시지를 받아야 기록돼.")
+                .setPositiveButton("확인", null).show()
             return
         }
-        try {
-            val memory = JSONObject(raw)
-            val fields = listOf(
-                "claims" to "핵심 주장",
-                "definitions" to "개념 정의",
-                "evidence" to "근거",
-                "concessions" to "인정·철회",
-                "unresolved" to "미해결 쟁점",
-                "participants" to "발화자"
-            )
-            val report = fields.joinToString("\n\n") { (key, label) ->
-                val array = memory.optJSONArray(key)
-                val values = if (array == null || array.length() == 0) "기록 없음" else (0 until array.length()).joinToString("\n") { "• " + array.optString(it) }
-                label + " (" + (array?.length() ?: 0) + ")\n" + values
-            }
-            AlertDialog.Builder(this).setTitle("저장된 논쟁 기억").setMessage(report).setPositiveButton("닫기", null).show()
-        } catch (_: Exception) {
-            AlertDialog.Builder(this).setTitle("저장된 논쟁 기억").setMessage("기억 데이터 형식을 읽을 수 없어. 초기화 후 다시 시작해줘.").setPositiveButton("확인", null).show()
+        val ids = mutableListOf<String>()
+        val labels = mutableListOf<String>()
+        val iterator = rooms.keys()
+        while (iterator.hasNext()) {
+            val id = iterator.next()
+            val entry = rooms.optJSONObject(id) ?: continue
+            ids.add(id)
+            val memory = entry.optJSONObject("memory")
+            val count = listOf("claims", "definitions", "evidence", "concessions", "unresolved", "participants")
+                .sumOf { memory?.optJSONArray(it)?.length() ?: 0 }
+            labels.add(entry.optString("name", "이름 없는 대화방") + " · 기억 항목 " + count + "개")
         }
+        if (labels.isNotEmpty()) AlertDialog.Builder(this).setTitle("기억을 확인할 대화방 선택")
+            .setItems(labels.toTypedArray()) { _, which -> showRoomMemory(rooms.optJSONObject(ids[which])) }
+            .setNegativeButton("닫기", null).show()
+    }
+
+    private fun showRoomMemory(entry: JSONObject?) {
+        val memory = entry?.optJSONObject("memory") ?: return
+        val fields = listOf(
+            "claims" to "핵심 주장", "definitions" to "개념 정의", "evidence" to "근거",
+            "concessions" to "인정·철회", "unresolved" to "미해결 쟁점", "participants" to "발화자"
+        )
+        val report = fields.joinToString("\\n\\n") { (key, label) ->
+            val array = memory.optJSONArray(key)
+            val values = if (array == null || array.length() == 0) "기록 없음"
+                else (0 until array.length()).joinToString("\\n") { "• " + array.optString(it) }
+            label + " (" + (array?.length() ?: 0) + ")\\n" + values
+        }
+        AlertDialog.Builder(this).setTitle(entry.optString("name", "대화방 기억"))
+            .setMessage(report).setPositiveButton("닫기", null).show()
     }
 
     private fun match() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 12 }
