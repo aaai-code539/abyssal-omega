@@ -1,6 +1,8 @@
 package com.abyssalomega.bridge
 
 import android.app.Activity
+import android.app.AlertDialog
+import org.json.JSONObject
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -76,6 +78,28 @@ class MainActivity : Activity() {
         root.addView(speech, match())
         root.addView(text("분석할 때 알림에 표시된 메시지 내용과 최근 알림 맥락이 인터넷을 통해 OMEGA 서버 및 Groq로 전송돼. 민감한 대화에서는 자동 분석을 꺼 둬. 알림에 표시되지 않은 과거 대화는 읽지 않아.", 13f, Color.LTGRAY))
         root.addView(text("이 버전은 답변을 자동 전송하지 않아. 분석 결과를 별도 알림으로 보여주고 복사해서 직접 전송하도록 설계돼.", 13f, Color.LTGRAY))
+        root.addView(text("장기 논쟁 기억", 16f, Color.WHITE, true))
+        root.addView(text("핵심 주장·정의·근거·인정 사항·미해결 쟁점을 구조화해 휴대폰 내부에 저장해. 현재는 알림으로 들어온 여러 대화가 하나의 기억 묶음에 누적될 수 있어. 대화방별 분리는 아직 구현되지 않았어.", 13f, Color.LTGRAY))
+        val viewMemory = Button(this).apply {
+            this.text = "저장된 논쟁 기억 보기"
+            setOnClickListener { showMemory() }
+        }
+        root.addView(viewMemory, match())
+        val clearMemory = Button(this).apply {
+            this.text = "논쟁 기억 초기화"
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("논쟁 기억 초기화")
+                    .setMessage("휴대폰에 저장된 구조화 기억을 모두 삭제할까?")
+                    .setNegativeButton("취소", null)
+                    .setPositiveButton("삭제") { _, _ ->
+                        prefs.edit().remove("debate_memory_json").apply()
+                        Toast.makeText(this@MainActivity, "논쟁 기억을 초기화했어.", Toast.LENGTH_SHORT).show()
+                    }
+                    .show()
+            }
+        }
+        root.addView(clearMemory, match())
         val open = Button(this).apply {
             this.text = "OMEGA 웹 앱 열기"
             setOnClickListener { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://aaai-code539.github.io/abyssal-omega/"))) }
@@ -86,6 +110,34 @@ class MainActivity : Activity() {
             requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 3001)
         }
         refreshState()
+    }
+
+
+    private fun showMemory() {
+        val raw = prefs.getString("debate_memory_json", "").orEmpty()
+        if (raw.isBlank()) {
+            AlertDialog.Builder(this).setTitle("저장된 논쟁 기억").setMessage("아직 저장된 기억이 없어. 카카오톡 알림 자동 분석을 켜면 새 알림부터 기록돼.").setPositiveButton("확인", null).show()
+            return
+        }
+        try {
+            val memory = JSONObject(raw)
+            val fields = listOf(
+                "claims" to "핵심 주장",
+                "definitions" to "개념 정의",
+                "evidence" to "근거",
+                "concessions" to "인정·철회",
+                "unresolved" to "미해결 쟁점",
+                "participants" to "발화자"
+            )
+            val report = fields.joinToString("\n\n") { (key, label) ->
+                val array = memory.optJSONArray(key)
+                val values = if (array == null || array.length() == 0) "기록 없음" else (0 until array.length()).joinToString("\n") { "• " + array.optString(it) }
+                label + " (" + (array?.length() ?: 0) + ")\n" + values
+            }
+            AlertDialog.Builder(this).setTitle("저장된 논쟁 기억").setMessage(report).setPositiveButton("닫기", null).show()
+        } catch (_: Exception) {
+            AlertDialog.Builder(this).setTitle("저장된 논쟁 기억").setMessage("기억 데이터 형식을 읽을 수 없어. 초기화 후 다시 시작해줘.").setPositiveButton("확인", null).show()
+        }
     }
 
     private fun match() = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = 12 }
