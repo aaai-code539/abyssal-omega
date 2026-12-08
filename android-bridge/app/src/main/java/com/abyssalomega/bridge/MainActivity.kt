@@ -14,6 +14,9 @@ import android.widget.LinearLayout
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import android.widget.Spinner
+import android.widget.ArrayAdapter
+import android.widget.AdapterView
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -59,6 +62,18 @@ class MainActivity : Activity() {
             }
         }
         root.addView(enabled)
+        root.addView(text("답변 말투", 14f, Color.WHITE, true))
+        val speech = Spinner(this)
+        val styles = listOf("반말", "존댓말")
+        speech.adapter = ArrayAdapter(this, android.R.layout.simple_spinner_dropdown_item, styles)
+        speech.setSelection(if (prefs.getString("speech_level", "반말") == "존댓말") 1 else 0)
+        speech.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
+            override fun onItemSelected(parent: AdapterView<*>?, view: android.view.View?, position: Int, id: Long) {
+                prefs.edit().putString("speech_level", styles[position]).apply()
+            }
+            override fun onNothingSelected(parent: AdapterView<*>?) {}
+        }
+        root.addView(speech, match())
         root.addView(text("분석할 때 알림에 표시된 메시지 내용과 최근 알림 맥락이 인터넷을 통해 OMEGA 서버 및 Groq로 전송돼. 민감한 대화에서는 자동 분석을 꺼 둬. 알림에 표시되지 않은 과거 대화는 읽지 않아.", 13f, Color.LTGRAY))
         root.addView(text("이 버전은 답변을 자동 전송하지 않아. 분석 결과를 별도 알림으로 보여주고 복사해서 직접 전송하도록 설계돼.", 13f, Color.LTGRAY))
         val open = Button(this).apply {
