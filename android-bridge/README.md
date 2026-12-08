@@ -18,3 +18,10 @@ Run `gradle assembleDebug` from this directory with JDK 17 and Android SDK 35 in
 - When enabled, message text is sent to the OMEGA Render API, which forwards the request to Groq. Do not enable it for sensitive conversations unless you accept this processing.
 - The app does not auto-send replies. It displays the generated answer in a notification with a copy action.
 - Disable the app's analysis switch to stop processing. Revoke notification access in Android settings to stop notification delivery to the app.
+
+## Structured debate memory
+- The app asks the OMEGA API to update structured memory fields: claims, definitions, evidence, concessions, unresolved issues, and identifiable participants.
+- The resulting JSON is stored in Android app-private preferences, so it remains on the phone across app restarts and Render free-instance sleep/restarts.
+- The stored memory is included in later analysis context and can be viewed or cleared in the app.
+- Memory updates require an additional Groq request for each successfully analyzed notification. The API rate limit applies to both analysis and memory requests.
+- Current limitation: notifications from different KakaoTalk conversations are not yet separated into independent memory spaces. Do not treat this as room-specific memory.
