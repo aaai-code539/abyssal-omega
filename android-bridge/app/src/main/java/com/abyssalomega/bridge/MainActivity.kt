@@ -134,7 +134,7 @@ class MainActivity : Activity() {
         val iterator = rooms.keys()
         while (iterator.hasNext()) {
             val id = iterator.next()
-            val entry = rooms.optJSONObject(id) ?: continue
+            val entry = rooms.opt(id) as? JSONObject ?: continue
             ids.add(id)
             val memory = entry.optJSONObject("memory")
             val count = listOf("claims", "definitions", "evidence", "concessions", "unresolved", "participants")
@@ -142,7 +142,7 @@ class MainActivity : Activity() {
             labels.add(entry.optString("name", "이름 없는 대화방") + " · 기억 항목 " + count + "개")
         }
         if (labels.isNotEmpty()) AlertDialog.Builder(this).setTitle("기억을 확인할 대화방 선택")
-            .setItems(labels.toTypedArray()) { _, which -> showRoomMemory(rooms.optJSONObject(ids[which])) }
+            .setItems(labels.toTypedArray()) { _, which -> showRoomMemory(rooms.opt(ids[which]) as? JSONObject) }
             .setNegativeButton("닫기", null).show()
     }
 
