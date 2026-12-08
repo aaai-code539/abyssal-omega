@@ -15,9 +15,10 @@ app.use("/api/", rateLimit({ windowMs: 60_000, limit: 12, standardHeaders: "draf
 app.get("/health", (_req, res) => res.json({ ok: true, service: "ABYSSAL OMEGA API" }));
 
 app.post("/api/analyze", async (req, res) => {
-  const { statement, intensity, length, speechLevel } = req.body || {};
+  const { statement, context, intensity, length, speechLevel } = req.body || {};
   if (typeof statement !== "string" || !statement.trim()) return res.status(400).json({ error: "분석할 발언을 입력해." });
   if (statement.length > 10000) return res.status(413).json({ error: "발언은 10,000자 이하로 입력해." });
+  if (context !== undefined && (typeof context !== "string" || context.length > 12000)) return res.status(400).json({ error: "대화 맥락은 12,000자 이하의 텍스트로 입력해." });
   const key = process.env.GROQ_API_KEY;
   if (!key) return res.status(503).json({ error: "서버에 Groq API 키가 아직 설정되지 않았어." });
 
