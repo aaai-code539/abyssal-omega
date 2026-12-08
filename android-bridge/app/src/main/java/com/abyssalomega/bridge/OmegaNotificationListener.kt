@@ -51,7 +51,7 @@ class OmegaNotificationListener : NotificationListenerService() {
         lastByRoom.put(roomId, identity)
         val message = if (title.isBlank() || title == roomName) text else "$title: $text"
         val histories = readJson(prefs.getString(KEY_ROOM_HISTORY, null))
-        val previous = histories.optJSONArray(roomId)
+        val previous = safeArray(histories, roomId)
         val lines = mutableListOf<String>()
         if (previous != null) for (i in 0 until previous.length()) lines.add(previous.optString(i))
         lines.add(message)
@@ -72,7 +72,7 @@ class OmegaNotificationListener : NotificationListenerService() {
                 append("현재 대화방: ").append(roomName).append("\n")
                 if (savedMemory.isNotBlank()) append("이 대화방의 구조화 장기 기억(JSON):\n").append(savedMemory.take(6500)).append("\n\n")
                 append("이 대화방의 최근 카카오톡 알림 기록:\n").append(context)
-            }.take(11500)
+            }.take(3500)
             connection = (URL(API).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"; connectTimeout = 20000; readTimeout = 90000; doOutput = true
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
@@ -96,17 +96,17 @@ class OmegaNotificationListener : NotificationListenerService() {
         try {
             val prefs = getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             val rooms = readJson(prefs.getString(KEY_ROOM_MEMORIES, null))
-            val existing = rooms.optJSONObject(roomId)?.optJSONObject("memory")?.toString().orEmpty()
+            val existing = safeObject(safeObject(rooms, roomId), "memory")?.toString().orEmpty()
             connection = (URL(MEMORY_API).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"; connectTimeout = 15000; readTimeout = 60000; doOutput = true
                 setRequestProperty("Content-Type", "application/json; charset=utf-8")
             }
-            val payload = JSONObject().put("memory", existing.take(17000))
-                .put("message", message.take(4000)).put("source", roomName.take(160)).toString()
+            val payload = JSONObject().put("memory", existing.take(6000))
+                .put("message", message.take(2500)).put("source", roomName.take(160)).toString()
             connection.outputStream.use { it.write(payload.toByteArray(StandardCharsets.UTF_8)) }
             if (connection.responseCode in 200..299) {
                 val response = connection.inputStream.bufferedReader().use { it.readText() }
-                val memory = JSONObject(response).optJSONObject("memory") ?: return
+                val memory = safeObject(JSONObject(response), "memory") ?: return
                 rooms.put(roomId, JSONObject().put("name", roomName).put("memory", memory))
                 prefs.edit().putString(KEY_ROOM_MEMORIES, rooms.toString()).apply()
             }
@@ -124,6 +124,8 @@ class OmegaNotificationListener : NotificationListenerService() {
             .addAction(android.R.drawable.ic_menu_edit, "답변 복사", pending).setAutoCancel(true).build()
         getSystemService(NotificationManager::class.java).notify((roomName + result).hashCode(), notification)
     }
+    private fun safeObject(parent: JSONObject?, key: String): JSONObject? = try { parent?.opt(key) as? JSONObject } catch (_: Exception) { null }
+    private fun safeArray(parent: JSONObject?, key: String): org.json.JSONArray? = try { parent?.opt(key) as? org.json.JSONArray } catch (_: Exception) { null }
     private fun readJson(raw: String?): JSONObject =
         try { if (raw.isNullOrBlank()) JSONObject() else JSONObject(raw) } catch (_: Exception) { JSONObject() }
 }
