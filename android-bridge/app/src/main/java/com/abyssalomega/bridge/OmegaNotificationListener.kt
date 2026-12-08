@@ -133,7 +133,7 @@ class OmegaNotificationListener : NotificationListenerService() {
             .setContentTitle("ABYSSAL OMEGA 분석 완료")
             .setContentText(result.replace('\n', ' ').take(110))
             .setStyle(NotificationCompat.BigTextStyle().bigText(result.take(3500)))
-            .addAction(android.R.drawable.ic_menu_copy, "답변 복사", pending)
+            .addAction(android.R.drawable.ic_menu_edit, "답변 복사", pending)
             .setAutoCancel(true)
             .build()
         getSystemService(NotificationManager::class.java).notify(result.hashCode(), notification)
