@@ -152,11 +152,11 @@ class MainActivity : Activity() {
             "claims" to "핵심 주장", "definitions" to "개념 정의", "evidence" to "근거",
             "concessions" to "인정·철회", "unresolved" to "미해결 쟁점", "participants" to "발화자"
         )
-        val report = fields.joinToString("\\n\\n") { (key, label) ->
+        val report = fields.joinToString("\n\n") { (key, label) ->
             val array = memory.optJSONArray(key)
             val values = if (array == null || array.length() == 0) "기록 없음"
-                else (0 until array.length()).joinToString("\\n") { "• " + array.optString(it) }
-            label + " (" + (array?.length() ?: 0) + ")\\n" + values
+                else (0 until array.length()).joinToString("\n") { "• " + array.optString(it) }
+            label + " (" + (array?.length() ?: 0) + ")\n" + values
         }
         AlertDialog.Builder(this).setTitle(entry.optString("name", "대화방 기억"))
             .setMessage(report).setPositiveButton("닫기", null).show()
